@@ -92,3 +92,16 @@ northstar-linux-operations/
 ├── docs/
 ├── README.md
 └── .gitignore
+```
+
+## Known Limitations
+
+- Runs locally inside Ubuntu WSL2.
+- Automated backups require Ubuntu to be running.
+- Backups are stored locally, not off-machine.
+- The web portal uses HTTP rather than HTTPS.
+- Monitoring does not send external alerts.
+
+## Project Purpose
+
+Demonstrate practical Linux administration through server deployment, configuration, automation, monitoring, troubleshooting, and recovery.
