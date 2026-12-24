@@ -1,0 +1,6 @@
+[Unit]
+Description=Northstar Automated Website Backup
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/northstar-backup
