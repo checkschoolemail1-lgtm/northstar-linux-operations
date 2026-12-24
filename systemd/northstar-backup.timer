@@ -1,0 +1,17 @@
+[Unit]
+Description=Daily Northstar Backup Schedule
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+Persistent=true
+Unit=northstar-backup.service
+
+[Install]
+WantedBy=timers.target
+
+[Unit]
+Description=Northstar Automated Website Backup
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/northstar-backup
