@@ -1,0 +1,84 @@
+#!/bin/bash
+
+FAILURES=0
+WARNINGS=0
+
+pass() {
+    echo "[PASS] $1"
+}
+
+fail() {
+    echo "[FAIL] $1"
+    ((FAILURES++))
+}
+
+warn() {
+    echo "[WARN] $1"
+    ((WARNINGS++))
+}
+
+echo "================================"
+echo " NORTHSTAR SERVER HEALTH CHECK"
+echo " $(date)"
+echo "================================"
+
+# Check Nginx
+if systemctl is-active --quiet nginx; then
+    pass "Nginx service is running"
+else
+    fail "Nginx service is down"
+fi
+
+# Check website availability
+if curl -fsS --max-time 5 -o /dev/null http://127.0.0.1/; then
+    pass "Website is responding"
+else
+    fail "Website is unavailable"
+fi
+
+# Check backup timer
+if systemctl is-active --quiet northstar-backup.timer; then
+    pass "Backup timer is active"
+else
+    fail "Backup timer is inactive"
+fi
+
+# Check latest backup and checksum
+LATEST=$(find /var/backups/northstar \
+    -maxdepth 1 -type f \
+    -name 'northstar-*.tar.gz' \
+    -printf '%T@ %p\n' |
+    sort -nr | head -n 1 | cut -d' ' -f2-)
+
+if [[ -n "$LATEST" && -s "$LATEST" && -f "$LATEST.sha256" ]]; then
+    if sha256sum -c "$LATEST.sha256" >/dev/null 2>&1; then
+        pass "Latest backup integrity verified"
+    else
+        fail "Backup checksum verification failed"
+    fi
+else
+    fail "Latest backup or checksum missing"
+fi
+
+# Check disk usage
+DISK=$(df -P / | awk 'NR==2 {gsub(/%/,"",$5); print $5}')
+
+if [[ "$DISK" =~ ^[0-9]+$ ]]; then
+    if (( DISK < 85 )); then
+        pass "Disk usage is ${DISK}%"
+    else
+        warn "Disk usage is ${DISK}%"
+    fi
+else
+    fail "Could not determine disk usage"
+fi
+
+echo "================================"
+echo "Failures: $FAILURES"
+echo "Warnings: $WARNINGS"
+echo "================================"
+
+if (( FAILURES > 0 )); then
+    exit 1
+fi
+
