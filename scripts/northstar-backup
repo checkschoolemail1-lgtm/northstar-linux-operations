@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+
+BACKUP_DIR="/var/backups/northstar"
+TIMESTAMP=$(date +%F_%H%M%S)
+ARCHIVE="$BACKUP_DIR/northstar-$TIMESTAMP.tar.gz"
+
+umask 077
+
+mkdir -p "$BACKUP_DIR"
+
+tar -czf "$ARCHIVE" \
+    -C / \
+    etc/nginx/sites-available/northstar \
+    var/www/northstar
+
+sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
+
+sha256sum -c "$ARCHIVE.sha256"
+
+find "$BACKUP_DIR" -maxdepth 1 -type f \
+    -name 'northstar-*' -mtime +4 -delete
+
+echo "Backup created: $ARCHIVE"
+
